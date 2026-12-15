@@ -20,8 +20,8 @@ export default function FloatingControls() {
   const makeHref = (l: Locale) => `/${l}${pathWithoutLocale || ''}`;
 
   return (
-    <div className="fixed right-8 top-8 z-50 sm:pr-20">
-      <div className="flex flex-col items-end gap-2">
+    <div className="fixed right-3 top-3 z-50 sm:right-8 sm:top-8 sm:pr-20">
+      <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-end">
         <div className="flex items-center gap-1 rounded-full bg-card/45 px-1.5 py-1 backdrop-blur-md">
           {LOCALES.map((l) => {
             const active = l.code === locale;

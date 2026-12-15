@@ -28,10 +28,16 @@
         "desc": "Meet my projects"
       }
     },
-    "cta": { "viewWork": "Explore", "contact": "Contact" },
+    "cta": {
+      "viewWork": "Explore",
+      "contact": "Contact"
+    },
     "meta": {
       "location": "Serbia • DE/EN/SR",
-      "availability": "Open to opportunities"
+      "availability": "Open to opportunities",
+      "title": "Lazar Vujović | System & Network Administrator",
+      "description": "Portfolio of Lazar Vujović, System & Network Administrator with over 7 years of experience in Windows Server, Hyper-V, Microsoft 365, Linux, networking and web development.",
+      "photoAlt": "Lazar Vujović"
     },
     "placeholders": {
       "about": "Put your short story here: Vienna, language, jobs, discipline — and what you learned from it.",
