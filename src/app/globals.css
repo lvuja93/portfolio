@@ -1,5 +1,23 @@
 @import 'tailwindcss';
 
+/* Dark mode follows the `.dark` class set by next-themes, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tailwind v4 does not read tailwind.config.ts, so the theme colors live here.
+ * `inline` makes the utilities reference the CSS variables below, so they
+ * switch with the theme and support opacity modifiers like `text-fg/55`.
+ */
+@theme inline {
+  --color-bg: rgb(var(--bg));
+  --color-fg: rgb(var(--fg));
+  --color-card: rgb(var(--card));
+  --color-border: rgb(var(--border));
+  --color-accent: rgb(var(--accent));
+  --color-accent2: rgb(var(--accent2));
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
 :root {
   --bg: 248 249 250;
   --fg: 10 15 25;
@@ -26,5 +44,4 @@ body {
 body {
   background: rgb(var(--bg));
   color: rgb(var(--fg));
-  font-family: var(--font-sans);
 }

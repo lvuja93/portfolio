@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import Header from '@/components/header';
+import { routing } from '@/i18n/routing';
 
 export default function Page() {
-  redirect('/en');
+  redirect(`/${routing.defaultLocale}`);
 }

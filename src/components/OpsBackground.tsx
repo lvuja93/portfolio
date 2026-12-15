@@ -169,138 +169,98 @@ function weightedPick(base: string[], flavor: string[]) {
 
 /** ------------------ COMPONENT ------------------ **/
 
-export default function OpsBackground({
-  opacity = 0.16,
-  // minimal lines; real amount is computed from document height
-  minLines = 120,
-}: {
-  opacity?: number;
-  minLines?: number;
-}) {
+type Row = { id: number; text: string };
+
+// Matches `leading-6` (24px) plus a little slack for font rendering.
+const LINE_PX = 28;
+
+// Columns must match the Tailwind classes below: columns-1 sm:columns-2 lg:columns-3
+function columnsFor(width: number) {
+  if (width >= 1024) return 3;
+  if (width >= 640) return 2;
+  return 1;
+}
+
+/**
+ * Console-log wallpaper. It is fixed to the viewport, so it only needs enough
+ * lines to fill one screen (about 30–100) instead of the whole page.
+ */
+export default function OpsBackground() {
   const pathname = usePathname() || '';
   const channel = pickChannel(pathname);
   const reducedMotion = usePrefersReducedMotion();
   const { base, flavor } = useMemo(() => getBuckets(channel), [channel]);
 
-  const [docHeight, setDocHeight] = useState(0);
-  const [linesNeeded, setLinesNeeded] = useState(minLines);
-  const [rows, setRows] = useState<string[]>([]);
+  const [linesNeeded, setLinesNeeded] = useState(0);
+  const [rows, setRows] = useState<Row[]>([]);
+  const nextId = useRef(0);
 
-  const timerRef = useRef<number | null>(null);
-
-  // columns must match Tailwind breakpoints below: columns-1 sm:columns-2 lg:columns-3
-  const getCols = () => {
-    const w = window.innerWidth;
-    if (w >= 1024) return 3; // lg
-    if (w >= 640) return 2; // sm
-    return 1;
-  };
-
-  const recalc = () => {
-    const doc = document.documentElement;
-    const body = document.body;
-
-    const h = Math.max(
-      doc.scrollHeight,
-      body.scrollHeight,
-      doc.offsetHeight,
-      body.offsetHeight,
-      window.innerHeight
-    );
-
-    // for leading-6 (24px) + browser font rendering, 28px is safer
-    const linePx = 28;
-    const cols = getCols();
-
-    const linesPerCol = Math.ceil(h / linePx) + 20; // buffer
-    const needed = Math.max(minLines, linesPerCol * cols + 80);
-
-    setDocHeight(h);
-    setLinesNeeded(needed);
-  };
-
-  // Recalc on mount, resize, route change, and when document size changes
+  // Size the wallpaper to the viewport.
   useEffect(() => {
-    recalc();
-
-    const onResize = () => recalc();
-    window.addEventListener('resize', onResize);
-
-    const ro = new ResizeObserver(() => recalc());
-    ro.observe(document.documentElement);
-
-    // late measurements (fonts/images/layout settling)
-    const t1 = window.setTimeout(recalc, 200);
-    const t2 = window.setTimeout(recalc, 800);
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      ro.disconnect();
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+    const recalc = () => {
+      const perCol = Math.ceil(window.innerHeight / LINE_PX) + 2;
+      setLinesNeeded(perCol * columnsFor(window.innerWidth));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channel]);
+    recalc();
+    window.addEventListener('resize', recalc);
+    return () => window.removeEventListener('resize', recalc);
+  }, []);
 
-  // Build enough lines for full page
+  // Fill (or trim) to the needed number of lines.
   useEffect(() => {
-    const next: string[] = [];
-    for (let i = 0; i < linesNeeded; i++) next.push(weightedPick(base, flavor));
-    setRows(next);
+    setRows((prev) => {
+      if (prev.length >= linesNeeded) return prev.slice(0, linesNeeded);
+      const next = prev.slice();
+      while (next.length < linesNeeded) {
+        next.push({ id: nextId.current++, text: weightedPick(base, flavor) });
+      }
+      return next;
+    });
   }, [linesNeeded, base, flavor]);
 
-  // Slow tick: rotate 1 line to keep it alive
+  // Slow tick: rotate one line to keep it alive. Paused in background tabs.
   useEffect(() => {
     if (reducedMotion) return;
 
-    const tick = () => {
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
       setRows((prev) => {
         if (!prev.length) return prev;
         const next = prev.slice(1);
-        next.push(weightedPick(base, flavor));
+        next.push({ id: nextId.current++, text: weightedPick(base, flavor) });
         return next;
       });
+    }, 1200);
 
-      timerRef.current = window.setTimeout(tick, 1200);
-    };
-
-    timerRef.current = window.setTimeout(tick, 1200);
-    return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-    };
+    return () => window.clearInterval(timer);
   }, [base, flavor, reducedMotion]);
 
   return (
     <div
-      className="pointer-events-none absolute left-0 top-0 z-[-10] w-full overflow-hidden"
-      style={{ height: docHeight ? `${docHeight}px` : '100vh' }}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[-10] overflow-hidden"
     >
       {/* subtle glow */}
       <div className="absolute -top-40 left-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-fg/10 blur-3xl" />
       <div className="absolute -bottom-48 left-2/3 h-96 w-96 -translate-x-1/2 rounded-full bg-fg/10 blur-3xl" />
 
-      {/* console wallpaper */}
-      <div className="absolute inset-0 p-6 sm:p-10" style={{ opacity }}>
-        <div className="columns-1 sm:columns-2 lg:columns-3 [column-gap:18px]">
-          {rows.map((line, idx) => (
+      {/* console wallpaper: fainter in light mode and on small screens */}
+      <div className="absolute inset-0 p-6 opacity-[0.07] sm:p-10 sm:opacity-[0.1] dark:opacity-[0.12] sm:dark:opacity-[0.16]">
+        <div className="columns-1 [column-gap:18px] sm:columns-2 lg:columns-3">
+          {rows.map((row) => (
             <div
-              key={idx}
-              className="break-inside-avoid font-mono text-[11px] leading-6 text-fg/90"
+              key={row.id}
+              className="break-inside-avoid truncate font-mono text-[11px] leading-6 text-fg/90"
             >
-              {line}
+              {row.text}
             </div>
           ))}
         </div>
       </div>
 
-      {/* gentle top wash for readability */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.26)_0%,rgba(0,0,0,0.16)_25%,transparent_60%)]" />
-
-      {/* scanline */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_0%,rgba(255,255,255,0.04)_50%,transparent_100%)] opacity-[0.05]" />
-
-      {/* soft vignette */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.10)_78%,rgba(0,0,0,0.22)_100%)]" />
+      {/* Dark-only overlays: on the light theme they turned the page grey. */}
+      <div className="absolute inset-0 hidden bg-[linear-gradient(to_bottom,rgba(0,0,0,0.26)_0%,rgba(0,0,0,0.16)_25%,transparent_60%)] dark:block" />
+      <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.10)_78%,rgba(0,0,0,0.22)_100%)] dark:block" />
     </div>
   );
 }

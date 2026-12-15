@@ -1,7 +1,9 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { Linkedin, Github, Instagram, Download } from 'lucide-react';
+import profile from '../../../public/profile.jpg';
 
 export default function Hero() {
   const locale = useLocale();
@@ -27,10 +29,13 @@ export default function Hero() {
               <div className="flex justify-center items-center">
                 <div className="relative">
                   <div className="absolute -inset-8 rounded-full bg-fg/10 blur-2xl" />
-                  <img
-                    src="/profile.jpg"
-                    alt="profile"
-                    className="relative h-28 w-28 rounded-[8rem] object-cover ring-1 ring-border/70 sm:h-36 sm:w-36"
+                  <Image
+                    src={profile}
+                    alt={t('meta.photoAlt')}
+                    priority
+                    sizes="(min-width: 640px) 144px, 112px"
+                    placeholder="blur"
+                    className="relative h-28 w-28 rounded-full object-cover ring-1 ring-border/70 sm:h-36 sm:w-36"
                   />
                 </div>
               </div>

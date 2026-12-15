@@ -27,7 +27,7 @@ function Item({
       <ul className="mt-3 space-y-2 text-sm leading-relaxed text-fg/75">
         {bullets.map((b, i) => (
           <li key={i} className="flex gap-2">
-            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-fg/35" />
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-fg/35" />
             <span>{b}</span>
           </li>
         ))}
